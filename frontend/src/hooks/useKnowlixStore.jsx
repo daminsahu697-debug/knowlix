@@ -12,7 +12,17 @@ import {
 } from '../services/api';
 
 const THEME_KEY = 'knowlix_theme_v1';
+const INSIGHTS_KEY = 'knowlix_insights_cache_v1';
 const KnowlixContext = createContext(null);
+
+function loadInsightsCache() {
+  try {
+    const raw = localStorage.getItem(INSIGHTS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
 
 export function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
@@ -73,6 +83,7 @@ export function KnowlixProvider({ children }) {
   const [documents, setDocuments] = useState([]);
   const [activities, setActivities] = useState([]);
   const [sessions, setSessions] = useState([]);
+  const [insightsCache, setInsightsCache] = useState(() => loadInsightsCache());
   const [systemStatus, setSystemStatus] = useState(null);
   const [serverStats, setServerStats] = useState({
     total_documents: 0,
@@ -208,9 +219,38 @@ export function KnowlixProvider({ children }) {
     [syncWorkspace]
   );
 
+  const setInsightResult = useCallback((docId, tabId, data) => {
+    setInsightsCache((prev) => {
+      const next = {
+        ...prev,
+        [docId]: {
+          ...(prev[docId] || {}),
+          [tabId]: data,
+        },
+      };
+      try {
+        localStorage.setItem(INSIGHTS_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+  }, []);
+
   const removeDocument = useCallback(
     async (docId) => {
       await deleteDocumentFromApi(docId);
+      setInsightsCache((prev) => {
+        if (!prev[docId]) return prev;
+        const next = { ...prev };
+        delete next[docId];
+        try {
+          localStorage.setItem(INSIGHTS_KEY, JSON.stringify(next));
+        } catch {
+          // Ignore storage errors
+        }
+        return next;
+      });
       await syncWorkspace();
     },
     [syncWorkspace]
@@ -251,6 +291,8 @@ export function KnowlixProvider({ children }) {
     documents,
     activities,
     sessions,
+    insightsCache,
+    setInsightResult,
     systemStatus,
     notifications,
     markAllNotificationsRead,
