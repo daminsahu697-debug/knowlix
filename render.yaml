@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: knowlix-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    plan: free
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_EMBEDDING_MODEL
+        value: gemini-embedding-001
+      - key: QDRANT_MODE
+        value: remote
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: COLLECTION_NAME
+        value: knowlix_documents
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: MAX_UPLOAD_SIZE_MB
+        value: "20"
+      - key: RAG_TOP_K
+        value: "5"
+      - key: CHUNK_SIZE
+        value: "1000"
+      - key: CHUNK_OVERLAP
+        value: "150"
+      - key: LOG_LEVEL
+        value: INFO

@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/venv/
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Builds
+dist/
+frontend/dist/
+frontend/dist-ssr/
+*.local
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Local persistent Qdrant storage & SQLite metadata
+qdrant_storage/
+backend/qdrant_storage/
+data/
+backend/data/
+backend/uploads/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs & temporary data
+*.log
+*.tmp
+uploads/
+*.pdf
+evaluation/latest_results.json

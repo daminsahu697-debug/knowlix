@@ -1,0 +1,126 @@
+{
+  "dataset_note": "Explicitly identified synthetic evaluation corpus created strictly for automated KNOWLIX RAG testing. Not an external academic benchmark.",
+  "documents": [
+    {
+      "filename": "rag_grounding_study.pdf",
+      "pages": [
+        "Title: Citation-Grounded Retrieval-Augmented Generation for Scientific QA. Objective: Reduce unsupported factual claims in LLM answers by binding every claim to a retrieved chunk identifier and page number. Problem Statement: Unconstrained LLMs fabricate citations and numeric findings when answering technical questions.",
+        "Dataset and Results: Evaluated on the SciFact QA benchmark with 300 verification queries. Chunk-level citation attribution reduced unsupported claims by 38 percent compared to ungrounded baselines and improved answer faithfulness from 0.61 to 0.84.",
+        "Limitations: Retrieval latency increased by 140 ms per query due to dense embedding generation, and recall dropped on multi-hop questions spanning tables across separate pages."
+      ]
+    },
+    {
+      "filename": "qdrant_embedded_notes.pdf",
+      "pages": [
+        "Title: Embedded Local Vector Storage with Qdrant. Objective: Enable persistent semantic retrieval during single-developer prototyping without Docker containers or cloud credentials. Methodology: Uses QdrantClient(path='./qdrant_storage') with a process-wide singleton lock and cosine similarity collections.",
+        "Design Details: Every stored vector payload includes document_id, filename, page_number, chunk_id, chunk_text, and upload_timestamp. Payload filtering by document_id allows scoped multi-paper comparisons and atomic deletion of outdated document chunks.",
+        "Limitations: Local embedded mode allows only one worker process to hold the directory lock at a time. Production multi-worker deployments must switch QDRANT_MODE=remote to connect to a Qdrant server or Qdrant Cloud."
+      ]
+    },
+    {
+      "filename": "vision_transformers_eval.pdf",
+      "pages": [
+        "Title: Scaling Vision Transformers on Medical Imaging. Objective: Evaluate patch-based self-attention architectures against convolutional baselines under constrained training budgets. Methodology: Input radiographs are split into 16x16 patches and processed by a 12-layer Vision Transformer encoder.",
+        "Datasets and Results: Trained on ImageNet-1k for pretraining and fine-tuned on MedXRay-10k. Vision Transformers reached 89.2 percent top-1 accuracy after pretraining, outperforming ResNet-50 at 85.7 percent.",
+        "Limitations: Without large-scale pretraining, Vision Transformers showed lower sample efficiency than CNNs and required 2.4x higher GPU compute cost during training."
+      ]
+    },
+    {
+      "filename": "chunking_ablation_report.pdf",
+      "pages": [
+        "Title: Chunk Size and Overlap Ablation for Academic PDFs. Objective: Measure how recursive character chunking parameters affect retrieval precision and context completeness. Methodology: Compared chunk sizes of 500, 1000, and 1500 characters with overlap ratios of 0, 15, and 25 percent using PyMuPDF extraction.",
+        "Results and Recommendations: A chunk size of 1000 characters with 150-character overlap achieved the best balance between Recall@5 (0.88) and Precision@5 (0.64), preserving paragraph-level reasoning while avoiding cross-topic dilution.",
+        "Future Directions: Adaptive section-aware splitting and OCR fallback for scanned image-only PDFs remain open improvements for academic ingestion pipelines."
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q01",
+      "type": "factual",
+      "question": "By what percentage did citation attribution reduce unsupported claims on SciFact?",
+      "expected_sources": [{"doc": "rag_grounding_study.pdf", "page": 2}],
+      "unsupported": false
+    },
+    {
+      "id": "q02",
+      "type": "factual",
+      "question": "How much did retrieval latency increase per query in the citation-grounded RAG study?",
+      "expected_sources": [{"doc": "rag_grounding_study.pdf", "page": 3}],
+      "unsupported": false
+    },
+    {
+      "id": "q03",
+      "type": "factual",
+      "question": "Which payload fields are stored with each vector in embedded local Qdrant?",
+      "expected_sources": [{"doc": "qdrant_embedded_notes.pdf", "page": 2}],
+      "unsupported": false
+    },
+    {
+      "id": "q04",
+      "type": "semantic",
+      "question": "Why should you avoid running multiple backend worker processes against local Qdrant storage?",
+      "expected_sources": [{"doc": "qdrant_embedded_notes.pdf", "page": 3}],
+      "unsupported": false
+    },
+    {
+      "id": "q05",
+      "type": "factual",
+      "question": "What accuracy did Vision Transformers achieve compared to ResNet-50 on MedXRay-10k?",
+      "expected_sources": [{"doc": "vision_transformers_eval.pdf", "page": 2}],
+      "unsupported": false
+    },
+    {
+      "id": "q06",
+      "type": "semantic",
+      "question": "What training drawbacks do Vision Transformers exhibit when pretraining data is unavailable?",
+      "expected_sources": [{"doc": "vision_transformers_eval.pdf", "page": 3}],
+      "unsupported": false
+    },
+    {
+      "id": "q07",
+      "type": "factual",
+      "question": "Which chunk size and overlap gave the best balance between Recall@5 and Precision@5?",
+      "expected_sources": [{"doc": "chunking_ablation_report.pdf", "page": 2}],
+      "unsupported": false
+    },
+    {
+      "id": "q08",
+      "type": "factual",
+      "question": "What future improvements are suggested for academic PDF ingestion pipelines?",
+      "expected_sources": [{"doc": "chunking_ablation_report.pdf", "page": 3}],
+      "unsupported": false
+    },
+    {
+      "id": "q09",
+      "type": "multi_doc",
+      "question": "What chunking configuration is recommended alongside Qdrant payload metadata for PDF RAG?",
+      "expected_sources": [
+        {"doc": "chunking_ablation_report.pdf", "page": 2},
+        {"doc": "qdrant_embedded_notes.pdf", "page": 2}
+      ],
+      "unsupported": false
+    },
+    {
+      "id": "q10",
+      "type": "factual",
+      "question": "How many verification queries were in the SciFact QA evaluation?",
+      "expected_sources": [{"doc": "rag_grounding_study.pdf", "page": 2}],
+      "unsupported": false
+    },
+    {
+      "id": "q11",
+      "type": "unsupported",
+      "question": "What was the exact stock price of NVIDIA on January 15, 2025 according to these papers?",
+      "expected_sources": [],
+      "unsupported": true
+    },
+    {
+      "id": "q12",
+      "type": "unsupported",
+      "question": "Which quantum error-correction code achieved the lowest logical error rate in Paper X?",
+      "expected_sources": [],
+      "unsupported": true
+    }
+  ]
+}
