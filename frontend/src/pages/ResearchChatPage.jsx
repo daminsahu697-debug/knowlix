@@ -251,7 +251,7 @@ export default function ResearchChatPage() {
                   compact
                   icon={MessageSquareText}
                   title="Ask a question about your research"
-                  description="Every answer is generated strictly from retrieved Qdrant passages and verified for citation validity."
+                  description="Every answer is generated strictly from retrieved passages and verified for citation validity."
                 />
                 <div className="space-y-1.5">
                   <p className="text-[11px] font-medium text-[var(--text-muted)]">

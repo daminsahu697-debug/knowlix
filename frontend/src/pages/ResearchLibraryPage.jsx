@@ -54,7 +54,7 @@ export default function ResearchLibraryPage() {
       if (result.added.length > 0 && result.errors.length === 0 && result.rejected === 0) {
         setFeedback({
           type: 'success',
-          text: `Indexed ${result.added.length} PDF ${result.added.length === 1 ? 'paper' : 'papers'} in local Qdrant.`,
+          text: `Indexed ${result.added.length} PDF ${result.added.length === 1 ? 'paper' : 'papers'} in your vector library.`,
         });
         setSelectedDocId(result.added[0].id);
       } else if (result.errors.length > 0) {
@@ -96,7 +96,7 @@ export default function ResearchLibraryPage() {
     <div className="space-y-6">
       <PageHeader
         title="Research Library"
-        description="Upload, parse, and index PDF research papers into local Qdrant."
+        description="Upload, parse, and index PDF research papers for semantic retrieval."
         actions={
           <button
             type="button"
@@ -169,7 +169,7 @@ export default function ResearchLibraryPage() {
               Drop PDF files here, or click to browse
             </p>
             <p className="mt-1 text-[12px] text-[var(--text-muted)]">
-              Parsed with PyMuPDF · Embedded via Gemini · Stored in embedded Qdrant
+              Parsed with PyMuPDF · Embedded via Gemini · Persisted in vector storage
             </p>
           </>
         )}

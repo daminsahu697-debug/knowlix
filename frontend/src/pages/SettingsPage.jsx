@@ -76,7 +76,7 @@ export default function SettingsPage() {
           </h2>
           <dl className="mt-3 space-y-2 text-[12px]">
             <div className="flex justify-between gap-4">
-              <dt className="text-[var(--text-muted)]">Qdrant Mode</dt>
+              <dt className="text-[var(--text-muted)]">Vector Backend</dt>
               <dd className="font-mono text-[var(--text-primary)]">
                 {systemStatus?.qdrant?.mode || backendStatus.vectorDb?.mode || '—'}
               </dd>

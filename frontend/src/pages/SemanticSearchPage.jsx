@@ -44,7 +44,7 @@ export default function SemanticSearchPage() {
     <div className="space-y-6">
       <PageHeader
         title="Semantic Search"
-        description="Search passages across your library using Gemini embeddings and local Qdrant."
+        description="Search passages across your library using Gemini embeddings and vector similarity."
       />
 
       <form onSubmit={handleSearch} className="flex flex-col gap-2.5 sm:flex-row">
