@@ -17,7 +17,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from config import get_settings
 from database.document_store import init_document_store
-from database.qdrant_client import QdrantServiceError, close_qdrant_client, init_qdrant
+from database.qdrant_client import QdrantServiceError, close_qdrant_client
+from database.repository import get_vector_repository
 from routes.chat import router as chat_router
 from routes.comparison import router as comparison_router
 from routes.documents import router as documents_router
@@ -47,9 +48,11 @@ async def lifespan(_app: FastAPI):
     current.upload_path.mkdir(parents=True, exist_ok=True)
 
     try:
-        db_status = init_qdrant()
+        repo = get_vector_repository()
+        db_status = repo.init()
         logger.info(
-            "KNOWLIX API started (qdrant_mode=%s, collection=%s, chat=%s, embed=%s, gemini_configured=%s)",
+            "KNOWLIX API started (vector_backend=%s, mode=%s, collection=%s, chat=%s, embed=%s, gemini_configured=%s)",
+            current.vector_backend,
             db_status["mode"],
             current.collection_name,
             current.gemini_model,
@@ -57,13 +60,14 @@ async def lifespan(_app: FastAPI):
             current.gemini_configured,
         )
     except QdrantServiceError as exc:
-        logger.error("Qdrant startup initialization failed: %s", exc)
+        logger.error("Vector store startup initialization failed: %s", exc)
         raise
 
     try:
         yield
     finally:
-        close_qdrant_client()
+        if current.vector_backend == "qdrant":
+            close_qdrant_client()
 
 
 app = FastAPI(

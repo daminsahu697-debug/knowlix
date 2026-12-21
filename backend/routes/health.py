@@ -8,7 +8,8 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 
 from config import get_settings
-from database.qdrant_client import QdrantServiceError, collection_exists, get_collection_info, init_qdrant
+from database.qdrant_client import QdrantServiceError
+from database.repository import get_vector_repository
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["health"])
@@ -16,15 +17,17 @@ router = APIRouter(tags=["health"])
 
 @router.get("/health")
 async def health_check() -> dict[str, Any]:
-    """Readiness probe verifying Qdrant availability and Gemini configuration."""
+    """Readiness probe verifying active vector store and Gemini configuration."""
     current = get_settings()
     try:
-        db_status = init_qdrant()
+        repo = get_vector_repository()
+        db_status = repo.init()
         return {
             "status": "ok",
             "service": "knowlix-api",
             "phase": "complete-rag-v1",
             "vector_db": {
+                "backend": current.vector_backend,
                 "mode": db_status["mode"],
                 "collections_count": len(db_status["collections"]),
             },
@@ -45,14 +48,16 @@ async def api_status() -> dict[str, Any]:
     """Detailed system status without leaking secrets or internal host paths."""
     current = get_settings()
     try:
-        db_status = init_qdrant()
+        repo = get_vector_repository()
+        db_status = repo.init()
         target_col = current.collection_name
-        exists = collection_exists(target_col)
-        info = get_collection_info(target_col) if exists else None
+        exists = repo.exists()
+        info = repo.info() if exists else None
         return {
             "status": "ok",
             "version": "1.0.0",
             "qdrant": {
+                "backend": current.vector_backend,
                 "mode": db_status["mode"],
                 "collection_name": target_col,
                 "collection_exists": exists,

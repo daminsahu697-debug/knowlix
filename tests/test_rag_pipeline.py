@@ -183,10 +183,10 @@ def test_full_v1_rag_lifecycle_and_validation(isolated_env: Path):
     scanned_empty_pdf = _make_pdf_bytes([""])
 
     with TestClient(backend_main.app) as client:
-        # Health & v1 status
+        # Health & v1 status (default zero-dependency sqlite vector store!)
         assert client.get("/health").status_code == 200
         status = client.get("/api/v1/status").json()
-        assert status["qdrant"]["mode"] == "embedded_local"
+        assert status["qdrant"]["mode"] == "sqlite_local"
 
         # Reject non-PDF extension
         bad_ext = client.post(

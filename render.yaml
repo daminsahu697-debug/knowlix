@@ -14,16 +14,12 @@ services:
         value: gemini-3.5-flash-lite
       - key: GEMINI_EMBEDDING_MODEL
         value: gemini-embedding-001
-      - key: QDRANT_MODE
-        value: remote
-      - key: QDRANT_URL
-        sync: false
-      - key: QDRANT_API_KEY
-        sync: false
+      - key: VECTOR_BACKEND
+        value: sqlite
       - key: COLLECTION_NAME
         value: knowlix_documents
       - key: FRONTEND_ORIGIN
-        sync: false
+        value: https://knowlix-nu.vercel.app
       - key: MAX_UPLOAD_SIZE_MB
         value: "20"
       - key: RAG_TOP_K

@@ -73,7 +73,9 @@ class Settings:
     gemini_embedding_model: str
     gemini_timeout_seconds: int
 
-    # Qdrant (local embedded or remote server/cloud)
+    # Vector DB backend: 'sqlite' (zero-dependency default) or 'qdrant'
+    vector_backend: str
+    # Qdrant (optional, used when VECTOR_BACKEND=qdrant)
     qdrant_mode: str
     qdrant_local_path: str
     qdrant_url: str
@@ -119,13 +121,17 @@ class Settings:
     def validate(self) -> list[str]:
         """Validate configuration invariants and return non-fatal warnings."""
         warnings: list[str] = []
-        if self.qdrant_mode not in {"local", "remote"}:
+        if self.vector_backend not in {"sqlite", "qdrant"}:
+            raise ConfigurationError(
+                f"VECTOR_BACKEND must be 'sqlite' or 'qdrant' (got {self.vector_backend!r})."
+            )
+        if self.vector_backend == "qdrant" and self.qdrant_mode not in {"local", "remote"}:
             raise ConfigurationError(
                 f"QDRANT_MODE must be 'local' or 'remote' (got {self.qdrant_mode!r})."
             )
-        if self.qdrant_mode == "remote" and not self.qdrant_url:
+        if self.vector_backend == "qdrant" and self.qdrant_mode == "remote" and not self.qdrant_url:
             raise ConfigurationError(
-                "QDRANT_URL must be set when QDRANT_MODE='remote'."
+                "QDRANT_URL must be set when VECTOR_BACKEND='qdrant' and QDRANT_MODE='remote'."
             )
         if self.chunk_overlap >= self.chunk_size:
             raise ConfigurationError(
@@ -142,6 +148,7 @@ class Settings:
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     """Return cached validated Settings loaded from environment variables."""
+    vector_backend = (os.getenv("VECTOR_BACKEND", "sqlite").strip() or "sqlite").lower()
     qdrant_mode = (os.getenv("QDRANT_MODE", "local").strip() or "local").lower()
     # Accept COLLECTION_NAME (master spec) or legacy QDRANT_COLLECTION seamlessly.
     collection_name = (
@@ -160,6 +167,7 @@ def get_settings() -> Settings:
             or "gemini-embedding-001"
         ),
         gemini_timeout_seconds=_parse_int("GEMINI_TIMEOUT_SECONDS", 45, minimum=5),
+        vector_backend=vector_backend,
         qdrant_mode=qdrant_mode,
         qdrant_local_path=(
             os.getenv("QDRANT_LOCAL_PATH", "./qdrant_storage").strip()

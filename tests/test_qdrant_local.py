@@ -42,6 +42,8 @@ from database.qdrant_client import (  # noqa: E402
 def isolated_qdrant(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """Point QDRANT_LOCAL_PATH to a clean temporary directory per test."""
     storage_dir = tmp_path / "qdrant_storage"
+    monkeypatch.setenv("VECTOR_BACKEND", "qdrant")
+    monkeypatch.setenv("QDRANT_MODE", "local")
     monkeypatch.setenv("QDRANT_LOCAL_PATH", str(storage_dir))
     monkeypatch.setenv("QDRANT_COLLECTION", "test_research_chunks")
     close_qdrant_client()
