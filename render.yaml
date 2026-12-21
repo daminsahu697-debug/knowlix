@@ -15,7 +15,11 @@ services:
       - key: GEMINI_EMBEDDING_MODEL
         value: gemini-embedding-001
       - key: VECTOR_BACKEND
-        value: sqlite
+        value: supabase
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
       - key: COLLECTION_NAME
         value: knowlix_documents
       - key: FRONTEND_ORIGIN

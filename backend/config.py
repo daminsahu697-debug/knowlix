@@ -73,8 +73,11 @@ class Settings:
     gemini_embedding_model: str
     gemini_timeout_seconds: int
 
-    # Vector DB backend: 'sqlite' (zero-dependency default) or 'qdrant'
+    # Vector DB backend: 'sqlite' (zero-dependency local default), 'supabase', or 'qdrant'
     vector_backend: str
+    # Supabase (PostgreSQL + pgvector over HTTPS)
+    supabase_url: str
+    supabase_key: str
     # Qdrant (optional, used when VECTOR_BACKEND=qdrant)
     qdrant_mode: str
     qdrant_local_path: str
@@ -121,9 +124,13 @@ class Settings:
     def validate(self) -> list[str]:
         """Validate configuration invariants and return non-fatal warnings."""
         warnings: list[str] = []
-        if self.vector_backend not in {"sqlite", "qdrant"}:
+        if self.vector_backend not in {"sqlite", "supabase", "qdrant"}:
             raise ConfigurationError(
-                f"VECTOR_BACKEND must be 'sqlite' or 'qdrant' (got {self.vector_backend!r})."
+                f"VECTOR_BACKEND must be 'sqlite', 'supabase', or 'qdrant' (got {self.vector_backend!r})."
+            )
+        if self.vector_backend == "supabase" and (not self.supabase_url or not self.supabase_key):
+            raise ConfigurationError(
+                "SUPABASE_URL and SUPABASE_KEY must be set when VECTOR_BACKEND='supabase'."
             )
         if self.vector_backend == "qdrant" and self.qdrant_mode not in {"local", "remote"}:
             raise ConfigurationError(
@@ -168,6 +175,8 @@ def get_settings() -> Settings:
         ),
         gemini_timeout_seconds=_parse_int("GEMINI_TIMEOUT_SECONDS", 45, minimum=5),
         vector_backend=vector_backend,
+        supabase_url=os.getenv("SUPABASE_URL", "").strip(),
+        supabase_key=os.getenv("SUPABASE_KEY", "").strip(),
         qdrant_mode=qdrant_mode,
         qdrant_local_path=(
             os.getenv("QDRANT_LOCAL_PATH", "./qdrant_storage").strip()

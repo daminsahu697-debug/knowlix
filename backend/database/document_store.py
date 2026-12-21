@@ -12,8 +12,13 @@ from pathlib import Path
 from typing import Any
 
 from config import get_settings
+from database import supabase_store
 
 _db_lock = threading.RLock()
+
+
+def _use_supabase() -> bool:
+    return get_settings().vector_backend == "supabase"
 
 
 def _utc_now() -> str:
@@ -45,8 +50,11 @@ def _ensure_column(conn: sqlite3.Connection, table: str, column: str, ddl: str) 
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
 
 
-def init_document_store() -> Path:
+def init_document_store() -> Path | None:
     """Create tables and safely migrate any missing columns on existing DBs."""
+    if _use_supabase():
+        supabase_store.get_supabase_client()
+        return None
     db_path = get_db_path()
     with _db_lock:
         with _connect() as conn:
@@ -131,6 +139,8 @@ def _row_to_document(row: sqlite3.Row) -> dict[str, Any]:
 
 def find_document_by_hash(file_hash: str) -> dict[str, Any] | None:
     """Return an existing indexed/processing document matching SHA-256 hash."""
+    if _use_supabase():
+        return supabase_store.sb_find_document_by_hash(file_hash)
     if not file_hash:
         return None
     init_document_store()
@@ -152,6 +162,15 @@ def create_document_record(
     size_bytes: int,
     status: str = "processing",
 ) -> dict[str, Any]:
+    if _use_supabase():
+        return supabase_store.sb_create_document_record(
+            doc_id=doc_id,
+            name=name,
+            file_path=file_path,
+            file_hash=file_hash,
+            size_bytes=size_bytes,
+            status=status,
+        )
     init_document_store()
     now = _utc_now()
     with _db_lock:
@@ -180,6 +199,19 @@ def update_document_record(
     status: str | None = None,
     error_message: str | None = None,
 ) -> dict[str, Any] | None:
+    if _use_supabase():
+        return supabase_store.sb_update_document_record(
+            doc_id,
+            page_count=page_count,
+            extracted_chars=extracted_chars,
+            chunk_count=chunk_count,
+            embedded_chunks=embedded_chunks,
+            processing_duration_ms=processing_duration_ms,
+            embedding_model=embedding_model,
+            vector_size=vector_size,
+            status=status,
+            error_message=error_message,
+        )
     init_document_store()
     mapping = {
         "page_count": page_count,
@@ -213,6 +245,8 @@ def update_document_record(
 
 
 def get_document_record(doc_id: str) -> dict[str, Any] | None:
+    if _use_supabase():
+        return supabase_store.sb_get_document_record(doc_id)
     init_document_store()
     with _db_lock:
         with _connect() as conn:
@@ -221,6 +255,8 @@ def get_document_record(doc_id: str) -> dict[str, Any] | None:
 
 
 def list_document_records() -> list[dict[str, Any]]:
+    if _use_supabase():
+        return supabase_store.sb_list_document_records()
     init_document_store()
     with _db_lock:
         with _connect() as conn:
@@ -231,6 +267,8 @@ def list_document_records() -> list[dict[str, Any]]:
 
 
 def delete_document_record(doc_id: str) -> dict[str, Any] | None:
+    if _use_supabase():
+        return supabase_store.sb_delete_document_record(doc_id)
     init_document_store()
     with _db_lock:
         with _connect() as conn:
@@ -242,6 +280,8 @@ def delete_document_record(doc_id: str) -> dict[str, Any] | None:
 
 
 def record_activity(activity_type: str, title: str, detail: str = "") -> dict[str, Any]:
+    if _use_supabase():
+        return supabase_store.sb_record_activity(activity_type, title, detail)
     init_document_store()
     entry = {
         "id": f"act_{uuid.uuid4().hex[:10]}",
@@ -269,6 +309,8 @@ def record_activity(activity_type: str, title: str, detail: str = "") -> dict[st
 
 
 def list_activities(limit: int = 20) -> list[dict[str, Any]]:
+    if _use_supabase():
+        return supabase_store.sb_list_activities(limit=limit)
     init_document_store()
     with _db_lock:
         with _connect() as conn:
@@ -284,6 +326,8 @@ def ensure_chat_session(
     title: str,
     selected_doc_ids: list[str] | None = None,
 ) -> dict[str, Any]:
+    if _use_supabase():
+        return supabase_store.sb_ensure_chat_session(session_id, title, selected_doc_ids)
     init_document_store()
     now = _utc_now()
     sid = (
@@ -329,6 +373,15 @@ def add_chat_message(
     verification: dict[str, Any] | None = None,
     follow_up_questions: list[str] | None = None,
 ) -> dict[str, Any]:
+    if _use_supabase():
+        return supabase_store.sb_add_chat_message(
+            session_id=session_id,
+            role=role,
+            content=content,
+            citations=citations,
+            verification=verification,
+            follow_up_questions=follow_up_questions,
+        )
     init_document_store()
     msg_id = f"msg_{uuid.uuid4().hex[:10]}"
     now = _utc_now()
@@ -394,6 +447,8 @@ def _hydrate_session(conn: sqlite3.Connection, row: sqlite3.Row) -> dict[str, An
 
 
 def list_chat_sessions() -> list[dict[str, Any]]:
+    if _use_supabase():
+        return supabase_store.sb_list_chat_sessions()
     init_document_store()
     with _db_lock:
         with _connect() as conn:
@@ -404,6 +459,8 @@ def list_chat_sessions() -> list[dict[str, Any]]:
 
 
 def get_chat_session(session_id: str) -> dict[str, Any] | None:
+    if _use_supabase():
+        return supabase_store.sb_get_chat_session(session_id)
     init_document_store()
     with _db_lock:
         with _connect() as conn:
@@ -414,6 +471,8 @@ def get_chat_session(session_id: str) -> dict[str, Any] | None:
 
 
 def delete_chat_session(session_id: str) -> bool:
+    if _use_supabase():
+        return supabase_store.sb_delete_chat_session(session_id)
     init_document_store()
     with _db_lock:
         with _connect() as conn:
@@ -422,6 +481,10 @@ def delete_chat_session(session_id: str) -> bool:
 
 
 def get_workspace_stats(indexed_chunks_override: int | None = None) -> dict[str, int]:
+    if _use_supabase():
+        return supabase_store.sb_get_workspace_stats(
+            indexed_chunks_override=indexed_chunks_override
+        )
     init_document_store()
     with _db_lock:
         with _connect() as conn:
